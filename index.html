@@ -78,7 +78,7 @@ canvas,video.out{width:100%;max-width:100%;border-radius:10px;background:#000;di
 const W=1280,H=720,P=20,CT=.1526,CH=.7208,LOOPS=2;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');cv.width=W;cv.height=H;
-const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.preload='auto';
+const vid=document.createElement('video');vid.muted=true;vid.defaultMuted=true;vid.setAttribute('muted','');vid.setAttribute('playsinline','');vid.setAttribute('webkit-playsinline','');vid.playsInline=true;vid.preload='auto';vid.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.appendChild(vid);
 const bgc=document.createElement('canvas');bgc.width=W;bgc.height=H;
 const FF='Arial, Helvetica, sans-serif';
 let ready=false,busy=false,vwid=0,recording=false,blob=null,ext='mp4',dl=null;
@@ -119,11 +119,17 @@ function render(){
 document.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('input',()=>{if(!recording)render()}));
 render();
 
+let primed=false,wd=null;
+function onReady(){if(primed||!vid.videoWidth)return;primed=true;clearTimeout(wd);vwid=vid.videoWidth;ready=true;
+ const t=Math.min(1,(vid.duration||1)/2);const fin=()=>{vid.pause();vid.currentTime=t};
+ const p=vid.play();if(p&&p.then)p.then(()=>setTimeout(fin,200)).catch(()=>{vid.currentTime=t});else fin()}
+['loadedmetadata','loadeddata','canplay'].forEach(ev=>vid.addEventListener(ev,onReady));
+vid.addEventListener('error',()=>{clearTimeout(wd);$('msg').textContent='Не удалось прочитать это видео. Попробуйте другую запись экрана.'});
 $('file').addEventListener('change',e=>{
- const f=e.target.files[0];if(!f)return;ready=false;$('make').disabled=true;$('save').disabled=true;
- $('msg').textContent='Загружаю видео…';vid.src=URL.createObjectURL(f);
+ const f=e.target.files[0];if(!f)return;ready=false;primed=false;clearTimeout(wd);$('make').disabled=true;$('save').disabled=true;
+ $('msg').textContent='Загружаю видео…';vid.src=URL.createObjectURL(f);vid.load();
+ wd=setTimeout(()=>{if(!ready)$('msg').textContent='Видео долго загружается. Подождите ещё немного или выберите файл заново.'},8000);
 });
-vid.addEventListener('loadeddata',()=>{vwid=vid.videoWidth;ready=true;vid.currentTime=Math.min(1,(vid.duration||1)/2)});
 vid.addEventListener('seeked',()=>{if(!recording&&!busy){render();$('make').disabled=false;$('msg').textContent='Проверьте карточку и нажмите «Собрать видео».'}});
 
 function frame(){if(!recording)return;render();requestAnimationFrame(frame)}
