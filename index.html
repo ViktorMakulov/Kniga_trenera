@@ -44,7 +44,7 @@ canvas,video.out{width:100%;max-width:100%;border-radius:10px;background:#000;di
 <p class="step">2. Данные упражнения</p>
 <label>Название</label><input id="f_name" value="Тройки: открывание, приём с уходом, ведение">
 <div class="row">
-<div><label>Блок</label><select id="f_block"><option>Работа с мячом</option><option>Передачи</option><option selected>Приём мяча</option><option>Удары</option><option>Обводка</option><option>Игровые упражнения</option><option>Комплексные упражнения</option><option>Вратарские</option><option>Тактика</option></select></div>
+<div><label>Блок</label><input id="f_block" value="Приём мяча" placeholder="впишите название блока"></div>
 <div><label>Тип</label><select id="f_type"><option>Разминочное</option><option>Подводящее</option><option selected>Основное</option></select></div>
 </div>
 <div class="row">
@@ -54,6 +54,8 @@ canvas,video.out{width:100%;max-width:100%;border-radius:10px;background:#000;di
 </div>
 <label>Задачи (через точку с запятой)</label>
 <input id="f_tasks" value="открывание под передачу; приём с уходом в сторону; ведение мяча; ориентирование">
+<label>Начальный уровень (необязательно)</label><input id="f_easy" placeholder="как упростить упражнение">
+<label>Продвинутый уровень (необязательно)</label><input id="f_hard" placeholder="как усложнить упражнение">
 <label>Описание (каждая строка — отдельный шаг, 3–5 шагов)</label>
 <textarea id="f_desc">1. Работа в тройках. Один игрок с мячом стоит на первой фишке, двое других без мяча стоят на следующей фишке. Третья фишка пустая.
 2. Игрок выскакивает из-под защитника, просит передачу, принимает мяч с уходом в одну из сторон и ведёт мяч к третьей фишке.
@@ -94,7 +96,7 @@ function drawBG(){
  const px0=P+vw+P,px1=W-P;rr(c,px0,P,px1-px0,H-2*P,19,'#162642');
  const x0=px0+33,x1=px1-33,iw=x1-x0;let y=P+27;
  let x=x0;const blk=$('f_block').value.toUpperCase(),typ=$('f_type').value.toUpperCase();
- x=pill(c,x,y,blk,'#2ea043',false);pill(c,x,y,typ,'#f0a81e',true);y+=54;
+ if(blk.trim())x=pill(c,x,y,blk,'#2ea043',false);pill(c,x,y,typ,'#f0a81e',true);y+=54;
  c.font='bold 37px '+FF;c.fillStyle='#fff';c.textBaseline='alphabetic';
  for(const ln of wrap(c,$('f_name').value,iw).slice(0,2)){y+=37;c.fillText(ln,x0,y);y+=10}
  y+=8;
@@ -104,6 +106,10 @@ function drawBG(){
  if(tasks.length){c.font='bold 15px '+FF;c.fillStyle='#96a5be';c.textBaseline='alphabetic';c.fillText('ЗАДАЧИ',x0,y+12);y+=24;c.font='19px '+FF;let tx=x0;
   for(const t of tasks){const w=c.measureText(t).width+24;if(tx+w>x1){tx=x0;y+=37}rr(c,tx,y,w,31,16,null,'#2ea043');c.fillStyle='#fff';c.textBaseline='middle';c.fillText(t,tx+12,y+16.5);tx+=w+8}
   y+=31+20}
+ const lv=[['НАЧАЛЬНЫЙ',$('f_easy').value,'#2ea043'],['ПРОДВИНУТЫЙ',$('f_hard').value,'#f0a81e']].filter(l=>l[1].trim());
+ if(lv.length){c.font='bold 15px '+FF;c.fillStyle='#96a5be';c.textBaseline='alphabetic';c.fillText('УРОВНИ',x0,y+12);y+=24;
+  for(const [k,v,col] of lv){c.font='18px '+FF;const ls=wrap(c,v,iw-165).slice(0,2);const h=Math.max(34,ls.length*24+10);rr(c,x0,y,iw,h,10,'#20365c');c.fillStyle=col;c.font='bold 14px '+FF;c.textBaseline='middle';c.fillText(k,x0+12,y+h/2);c.fillStyle='#fff';c.font='18px '+FF;c.textBaseline='top';ls.forEach((l,i)=>c.fillText(l,x0+150,y+7+i*24));y+=h+8}
+  y+=12}
  c.font='bold 15px '+FF;c.fillStyle='#96a5be';c.textBaseline='alphabetic';c.fillText('ОПИСАНИЕ',x0,y+12);y+=30;
  const bottom=H-P-40,paras=$('f_desc').value.split('\n').map(s=>s.trim()).filter(Boolean);let size,lh,gap,blocks;
  for(size=24;size>=14;size--){c.font=size+'px '+FF;lh=Math.round(size*1.35);gap=Math.round(size*.45);blocks=paras.map(p=>wrap(c,p,iw));
