@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карточка упражнения — Книга тренера</title>
+<meta name="claude:search" content="Инструмент для футбольных тренеров. Загружаете запись экрана со схемой упражнения, заполняете название, возраст, число игроков, задачи и описание, и страница собирает готовое видео-карточку: слева схема, справа характеристики. Похоже на генератор карточек упражнений для книги тренера.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#14213d;--mut:#5b6784;--ln:#d5dbe8;--ac:#2ea043;--acx:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1324;--card:#162642;--tx:#eef2fb;--mut:#9aa8c7;--ln:#2b3d63;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1324;--card:#162642;--tx:#eef2fb;--mut:#9aa8c7;--ln:#2b3d63;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Arial,Helvetica,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 4px}
+p.sub{margin:0 0 18px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:16px}
+.step{font-weight:700;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:110px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+button{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--ln)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+canvas,video.out{width:100%;max-width:100%;border-radius:10px;background:#000;display:block}
+#msg{color:var(--mut);margin:10px 0 0;min-height:22px}
+.wide{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Карточка упражнения</h1>
+<p class="sub">Загрузите запись экрана со схемой, заполните поля, и страница соберёт готовое видео.</p>
+
+<div class="card">
+<p class="step">1. Запись экрана со схемой</p>
+<input type="file" id="file" accept="video/*">
+</div>
+
+<div class="card">
+<p class="step">2. Данные упражнения</p>
+<label>Название</label><input id="f_name" value="Тройки: открывание, приём с уходом, ведение">
+<div class="row">
+<div><label>Блок</label><select id="f_block"><option>Работа с мячом</option><option>Передачи</option><option selected>Приём мяча</option><option>Удары</option><option>Обводка</option><option>Игровые упражнения</option><option>Комплексные упражнения</option><option>Вратарские</option><option>Тактика</option></select></div>
+<div><label>Тип</label><select id="f_type"><option>Разминочное</option><option>Подводящее</option><option selected>Основное</option></select></div>
+</div>
+<div class="row">
+<div><label>Возраст</label><input id="f_age" placeholder="например, 9–11 лет"></div>
+<div><label>Игроков</label><input id="f_pl" value="3 (тройка)"></div>
+<div><label>Время (необязательно)</label><input id="f_time" placeholder="например, 10 мин"></div>
+</div>
+<label>Задачи (через точку с запятой)</label>
+<input id="f_tasks" value="открывание под передачу; приём с уходом в сторону; ведение мяча; ориентирование">
+<label>Описание (каждая строка — отдельный шаг, 3–5 шагов)</label>
+<textarea id="f_desc">1. Работа в тройках. Один игрок с мячом стоит на первой фишке, двое других без мяча стоят на следующей фишке. Третья фишка пустая.
+2. Игрок выскакивает из-под защитника, просит передачу, принимает мяч с уходом в одну из сторон и ведёт мяч к третьей фишке.
+3. Тот, кто отдавал первую передачу, переходит на среднюю фишку и становится имитацией защитника.
+4. Тот, кто имитировал защитника, просит передачу — и так далее по кругу.</textarea>
+</div>
+
+<div class="card">
+<p class="step">3. Предпросмотр и сборка</p>
+<div class="wide"><canvas id="cv"></canvas></div>
+<div class="btns">
+<button id="make" disabled>Собрать видео</button>
+<button id="save" class="alt" disabled>Скачать</button>
+</div>
+<p id="msg">Сначала выберите запись экрана.</p>
+<p class="sub" style="margin:8px 0 0">Во время сборки не закрывайте и не сворачивайте эту вкладку: видео записывается в реальном времени (примерно 40 секунд).</p>
+<div id="outwrap" style="margin-top:14px"></div>
+</div>
+</main>
+
+<script>
+const W=1280,H=720,P=20,CT=.1526,CH=.7208,LOOPS=2;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');cv.width=W;cv.height=H;
+const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.preload='auto';
+const bgc=document.createElement('canvas');bgc.width=W;bgc.height=H;
+const FF='Arial, Helvetica, sans-serif';
+let ready=false,busy=false,vwid=0,recording=false,blob=null,ext='mp4',dl=null;
+if(window.claude&&claude.use){claude.use('downloads').then(x=>{dl=x}).catch(()=>{})}
+
+function wrap(c,t,w){const out=[];let cur='';for(const word of t.split(/\s+/)){const x=(cur+' '+word).trim();if(c.measureText(x).width<=w)cur=x;else{out.push(cur);cur=word}}if(cur)out.push(cur);return out}
+function rr(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
+function pill(c,x,y,t,fill,dark){c.font='bold 17px '+FF;const w=c.measureText(t).width+30;rr(c,x,y,w,36,18,fill);c.fillStyle=dark?'#0a140a':'#fff';c.textBaseline='middle';c.fillText(t,x+15,y+19);return x+w+10}
+
+function drawBG(){
+ const c=bgc.getContext('2d');c.clearRect(0,0,W,H);c.fillStyle='#0b1324';c.fillRect(0,0,W,H);
+ const vw=ready?Math.round((H-2*P)*vwid/ (vid.videoHeight*CH)):Math.round((H-2*P)*1206/(2622*CH));
+ const px0=P+vw+P,px1=W-P;rr(c,px0,P,px1-px0,H-2*P,19,'#162642');
+ const x0=px0+33,x1=px1-33,iw=x1-x0;let y=P+27;
+ let x=x0;const blk=$('f_block').value.toUpperCase(),typ=$('f_type').value.toUpperCase();
+ x=pill(c,x,y,blk,'#2ea043',false);pill(c,x,y,typ,'#f0a81e',true);y+=54;
+ c.font='bold 37px '+FF;c.fillStyle='#fff';c.textBaseline='alphabetic';
+ for(const ln of wrap(c,$('f_name').value,iw).slice(0,2)){y+=37;c.fillText(ln,x0,y);y+=10}
+ y+=8;
+ const boxes=[['ВОЗРАСТ',$('f_age').value],['ИГРОКОВ',$('f_pl').value],['ВРЕМЯ',$('f_time').value]].filter(b=>b[1].trim());
+ if(boxes.length){const bw=(iw-14*(boxes.length-1))/boxes.length;boxes.forEach((b,i)=>{const bx=x0+i*(bw+14);rr(c,bx,y,bw,70,12,'#20365c');c.font='15px '+FF;c.fillStyle='#96a5be';c.textBaseline='middle';c.fillText(b[0],bx+15,y+18);c.font='bold 24px '+FF;c.fillStyle='#fff';c.fillText(b[1],bx+15,y+47,bw-24)});y+=70+20}
+ const tasks=$('f_tasks').value.split(/[;]/).map(s=>s.trim()).filter(Boolean);
+ if(tasks.length){c.font='bold 15px '+FF;c.fillStyle='#96a5be';c.textBaseline='alphabetic';c.fillText('ЗАДАЧИ',x0,y+12);y+=24;c.font='19px '+FF;let tx=x0;
+  for(const t of tasks){const w=c.measureText(t).width+24;if(tx+w>x1){tx=x0;y+=37}rr(c,tx,y,w,31,16,null,'#2ea043');c.fillStyle='#fff';c.textBaseline='middle';c.fillText(t,tx+12,y+16.5);tx+=w+8}
+  y+=31+20}
+ c.font='bold 15px '+FF;c.fillStyle='#96a5be';c.textBaseline='alphabetic';c.fillText('ОПИСАНИЕ',x0,y+12);y+=30;
+ const bottom=H-P-40,paras=$('f_desc').value.split('\n').map(s=>s.trim()).filter(Boolean);let size,lh,gap,blocks;
+ for(size=24;size>=14;size--){c.font=size+'px '+FF;lh=Math.round(size*1.35);gap=Math.round(size*.45);blocks=paras.map(p=>wrap(c,p,iw));
+  const need=blocks.reduce((a,b)=>a+b.length*lh,0)+gap*(blocks.length-1);if(y+need<=bottom)break}
+ c.fillStyle='#fff';c.textBaseline='top';for(const b of blocks){for(const ln of b){c.fillText(ln,x0,y);y+=lh}y+=gap}
+ c.font='15px '+FF;c.fillStyle='#96a5be';c.textAlign='right';c.textBaseline='alphabetic';c.fillText('Книга тренера',x1,H-P-18);c.textAlign='left';
+ return vw;
+}
+function render(){
+ const vw=drawBG();ctx.drawImage(bgc,0,0);
+ if(ready){const vh=vid.videoHeight;ctx.drawImage(vid,0,vh*CT,vwid,vh*CH,P,P,vw,H-2*P)}
+}
+document.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('input',()=>{if(!recording)render()}));
+render();
+
+$('file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;ready=false;$('make').disabled=true;$('save').disabled=true;
+ $('msg').textContent='Загружаю видео…';vid.src=URL.createObjectURL(f);
+});
+vid.addEventListener('loadeddata',()=>{vwid=vid.videoWidth;ready=true;vid.currentTime=Math.min(1,(vid.duration||1)/2)});
+vid.addEventListener('seeked',()=>{if(!recording&&!busy){render();$('make').disabled=false;$('msg').textContent='Проверьте карточку и нажмите «Собрать видео».'}});
+
+function frame(){if(!recording)return;render();requestAnimationFrame(frame)}
+$('make').addEventListener('click',async()=>{
+ if(!window.MediaRecorder||!cv.captureStream){$('msg').textContent='Этот браузер не умеет записывать видео. Откройте страницу в Chrome или Safari.';return}
+ const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ const mt=types.find(t=>MediaRecorder.isTypeSupported(t));if(!mt){$('msg').textContent='Браузер не поддерживает запись видео.';return}
+ ext=mt.includes('mp4')?'mp4':'webm';
+ const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:4000000});const chunks=[];
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ busy=true;$('make').disabled=true;$('save').disabled=true;$('outwrap').textContent='';
+ let left=LOOPS;const total=(vid.duration||0)*LOOPS,t0=performance.now();
+ const tick=setInterval(()=>{$('msg').textContent='Идёт запись… '+Math.min(99,Math.round((performance.now()-t0)/10/Math.max(total,1)))+'%'},400);
+ rec.onstop=()=>{clearInterval(tick);recording=false;busy=false;blob=new Blob(chunks,{type:mt});
+  const v=document.createElement('video');v.className='out';v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(blob);$('outwrap').appendChild(v);
+  $('make').disabled=false;$('save').disabled=false;$('msg').textContent='Готово. Посмотрите ролик ниже и нажмите «Скачать».'};
+ vid.onended=()=>{if(--left>0){vid.currentTime=0;vid.play()}else{render();rec.stop()}};
+ vid.currentTime=0;await new Promise(r=>{vid.onseeked=r;if(vid.currentTime===0)r()});vid.onseeked=null;
+ recording=true;rec.start();await vid.play();frame();
+});
+$('save').addEventListener('click',async()=>{
+ if(!blob)return;const name=($('f_name').value.replace(/[\\/:*?"<>|]/g,'').trim()||'упражнение')+'.'+ext;
+ if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$('msg').textContent='Файл сохранён: '+name+'. Если не скачался, нажмите и удерживайте ролик ниже.';return}
+ try{await dl.save({filename:name,data:blob});$('msg').textContent='Сохранено: '+name}catch(e){$('msg').textContent=(e&&e.code==='declined')?'Сохранение отменено.':'Не удалось сохранить файл.'}
+});
+</script>
+</body>
+</html>
